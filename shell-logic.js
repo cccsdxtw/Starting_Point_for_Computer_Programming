@@ -67,6 +67,31 @@
     return "";
   }
 
+  function normalizeHost(data) {
+    if (!data || (data.runtime !== "exe" && data.runtime !== "browser")) return null;
+    const version = String(data.version || "").trim();
+    return {
+      runtime: data.runtime,
+      version: /^v\d+\.\d+\.\d+$/i.test(version) ? version : "",
+      window: data.window !== false,
+      viaHost: true,
+    };
+  }
+
+  function runtimeOf(host) {
+    return host && host.runtime === "exe" ? "exe" : "browser";
+  }
+
+  function shouldReloadPage(runtime, browserUpdate, livePage) {
+    return runtime !== "exe" && browserUpdate === "page" && /^https?:\/\//i.test(String(livePage || "").trim());
+  }
+
+  function browserUpdateMode(config) {
+    const cfg = config || {};
+    if (cfg.browserUpdate === "page" || cfg.updateStyle === "page") return "page";
+    return "release";
+  }
+
   return {
     parseVer,
     cmpVer,
@@ -76,5 +101,9 @@
     ensureCurrent,
     validRepo,
     safeHref,
+    normalizeHost,
+    runtimeOf,
+    shouldReloadPage,
+    browserUpdateMode,
   };
 });

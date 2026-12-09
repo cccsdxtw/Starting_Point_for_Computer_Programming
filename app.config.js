@@ -8,9 +8,9 @@ window.APP_CONFIG = {
   versionNote: "共用起始點",
   // owner/repo。有 GitHub release 之後，歷史版本和檢查更新會讀這裡。
   repo: "cccsdxtw/Starting_Point_for_Computer_Programming",
-  // "release"：檢查更新時打開該版的 GitHub 發行頁（本機、桌面程式用這個）。
-  // "page"：自動更新直接換到 livePage（GitHub Pages 那種網頁用這個）。
-  updateStyle: "release",
+  // 瀏覽器上的更新。"page" 會換到 livePage。空的 livePage，或 "release"，就只打開發行頁。
+  // EXE / 自己的視窗不看這項，一律打開新的安裝檔，不會把視窗換走。
+  browserUpdate: "release",
   livePage: "",
   applyLabel: "確定",
   creditsIntro: "謝謝一起把這些程式做出來的人。",

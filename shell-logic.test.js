@@ -36,4 +36,22 @@ assert.equal(logic.safeHref("https://github.com/cccsdxtw"), "https://github.com/
 assert.equal(logic.safeHref("mailto:hi0729@hotmail.com"), "mailto:hi0729@hotmail.com");
 assert.equal(logic.safeHref("javascript:alert(1)"), "");
 
+assert.equal(logic.runtimeOf(null), "browser");
+assert.equal(logic.runtimeOf({ runtime: "browser" }), "browser");
+assert.equal(logic.runtimeOf({ runtime: "exe" }), "exe");
+assert.deepEqual(logic.normalizeHost({ runtime: "exe", version: "v1.2.3", window: false }), {
+  runtime: "exe",
+  version: "v1.2.3",
+  window: false,
+  viaHost: true,
+});
+assert.equal(logic.normalizeHost({ runtime: "phone" }), null);
+assert.equal(logic.normalizeHost({ runtime: "exe", version: "latest" }).version, "");
+assert.equal(logic.browserUpdateMode({ browserUpdate: "page" }), "page");
+assert.equal(logic.browserUpdateMode({ updateStyle: "page" }), "page");
+assert.equal(logic.browserUpdateMode({}), "release");
+assert.equal(logic.shouldReloadPage("browser", "page", "https://example.com/app/"), true);
+assert.equal(logic.shouldReloadPage("exe", "page", "https://example.com/app/"), false);
+assert.equal(logic.shouldReloadPage("browser", "page", ""), false);
+
 console.log("shell-logic.test.js ok");

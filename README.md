@@ -11,12 +11,24 @@
 
 人蔘產生器、排風扇溫度、OBS 工具、NearSay 用的就是這一套版面。
 
+瀏覽器和 EXE 用的是同一份 `index.html`。差只在怎麼打開，還有發現新版時要做什麼。
+
+## 瀏覽器還是 EXE
+
+| | 瀏覽器 | EXE、自己的視窗 |
+| --- | --- | --- |
+| 頁面 | 同一份 | 同一份，包進程式裡 |
+| 怎麼開 | 放到 GitHub Pages，或雙擊 `用瀏覽器開啟.bat` | 雙擊 `啟動.bat`。要做成 EXE 時，在 Windows 跑 `pyinstaller packaging/starter.spec` |
+| 發現新版 | `browserUpdate` 是 `page` 就換到 `livePage`；否則打開發行頁 | 不把視窗換走。按「檢查更新」會用系統瀏覽器打開新的 EXE，沒有 EXE 就打開發行頁 |
+
+頁面會先問 `/api/host`。有回答，就照那個宿主走；沒有（純網站或直接開檔案），就當成瀏覽器。`啟動.bat` 這台電腦如果沒有視窗套件，會先開在瀏覽器，更新方式仍是視窗那一種。要自己的視窗，先 `pip install pywebview`。
+
 ## 開新程式
 
 1. 複製這個資料夾，改成新的專案名字。
 2. 打開 `app.config.js`，改名字、`id`、版本、`repo`、製作名單。`id` 每個程式用不同的，白天黑夜和自動更新才不會互相蓋掉。
 3. 程式本身寫在 `index.html` 的 `<main id="app">` 和 `app.js`。外殼的 `shell.css`、`shell.js`、`shell-logic.js` 留著。
-4. 用瀏覽器開 `index.html`，或先在資料夾裡跑一個靜態伺服器。檢查更新要連 GitHub，用伺服器開比較穩。
+4. 網站直接開 `index.html`。要在這台電腦跑，雙擊 `用瀏覽器開啟.bat` 或 `啟動.bat`。
 
 底欄的「確定」會送出 `starter:apply`。`app.js` 聽這個事件，再去存你的設定。若這一輪不該算確定，在監聽裡 `event.preventDefault()`。
 
@@ -28,10 +40,12 @@
 
 `repo` 填 `擁有者/專案`。有 GitHub release 之後，歷史版本和檢查更新會讀最新 20 筆。讀不到時改看同目錄的 `releases.json`。還沒發 release 之前，歷史列表至少會列出 `version` 這一筆。
 
-`updateStyle`：
+`browserUpdate` 只影響瀏覽器：
 
-- `release`：給本機或桌面程式。自動更新只顯示有沒有新版；按「檢查更新」才打開新版的 GitHub 發行頁。
-- `page`：給會整頁換掉的網站。要另外填 `livePage`。發現新版就前往 `livePage?updated=版本`。
+- `release`：自動更新只顯示有沒有新版；按「檢查更新」才打開發行頁。
+- `page`：要另外填 `livePage`。發現新版就前往 `livePage?updated=版本`。
+
+EXE 不看 `browserUpdate`。發行頁上若有 `.exe` 附件，視窗程式會打開那個安裝檔。
 
 在歷史版本裡點「現在這一版」會留在這裡，並關掉自動更新。要再跟上，把底欄的自動更新勾回來。
 
@@ -39,4 +53,6 @@
 
 ```bash
 node shell-logic.test.js
+python -m unittest host_test.py
 ```
+

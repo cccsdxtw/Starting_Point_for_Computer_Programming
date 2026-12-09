@@ -4,7 +4,7 @@
   const id = String(cfg.id || "starter").replace(/[^\w-]/g, "") || "starter";
   const version = String(cfg.version || "v0.1.0");
   const repo = String(cfg.repo || "").trim();
-  const updateStyle = cfg.updateStyle === "page" ? "page" : "release";
+  const browserUpdate = logic.browserUpdateMode(cfg);
   const livePage = String(cfg.livePage || "").trim();
   const themeKey = id + "_theme";
   const pinKey = id + "_pinned_version";
@@ -23,6 +23,7 @@
   let historyItems = [];
   let pinned = "";
   let checking = false;
+  let hostInfo = null;
 
   try {
     pinned = localStorage.getItem(pinKey) || "";
@@ -184,7 +185,62 @@
 
   function pageVersion() {
     const match = location.pathname.match(/\/(v\d+\.\d+\.\d+)(?:\/|$)/i);
-    return match ? match[1] : version;
+    if (match) return match[1];
+    if (hostInfo && hostInfo.version) return hostInfo.version;
+    return version;
+  }
+
+  function runtime() {
+    return logic.runtimeOf(hostInfo);
+  }
+
+  function paintRuntimeHint() {
+    const hint = document.querySelector("#runtimeHint");
+    if (!hint) return;
+    if (runtime() === "exe") {
+      if (hostInfo && hostInfo.window === false) {
+        hint.textContent = "現在用視窗程式的更新方式。這台電腦沒有自己的視窗，所以先開在瀏覽器。更新會打開新的安裝檔。";
+        return;
+      }
+      hint.textContent = "現在是自己的視窗。和瀏覽器是同一份頁面。更新會打開新的安裝檔。";
+      return;
+    }
+    if (logic.shouldReloadPage(runtime(), browserUpdate, livePage)) {
+      hint.textContent = "現在是瀏覽器。瀏覽器和 EXE 用的是同一份頁面。發現新版會換到網站。";
+      return;
+    }
+    hint.textContent = "現在是瀏覽器。瀏覽器和 EXE 用的是同一份頁面。發現新版會打開發行頁。";
+  }
+
+  async function detectHost() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 800);
+    try {
+      const response = await fetch("/api/host", { cache: "no-store", signal: controller.signal });
+      if (!response.ok) return null;
+      return logic.normalizeHost(await response.json());
+    } catch (e) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function openRelease(tag) {
+    if (hostInfo && hostInfo.viaHost) {
+      try {
+        const response = await fetch("/api/open", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tag }),
+        });
+        if (response.ok) return true;
+      } catch (e) {}
+    }
+    const page = releasePage(tag);
+    if (!page) return false;
+    window.open(page, "_blank", "noopener");
+    return true;
   }
 
   function releasePage(tag) {
@@ -214,7 +270,7 @@
     }
   }
 
-  function chooseVersion(tag) {
+  async function chooseVersion(tag) {
     if (tag === pageVersion()) {
       pinned = tag;
       try {
@@ -225,9 +281,8 @@
       setAutoUpdate(false);
       return;
     }
-    const page = releasePage(tag);
-    if (historyStatus) historyStatus.textContent = page ? `已打開 ${tag} 的發行頁` : `${tag} 還沒有發行頁`;
-    if (page) window.open(page, "_blank", "noopener");
+    const opened = await openRelease(tag);
+    if (historyStatus) historyStatus.textContent = opened ? `已打開 ${tag} 的發行頁` : `${tag} 還沒有發行頁`;
   }
 
   function renderVersionStatus(text, kind) {
@@ -263,6 +318,15 @@
   async function readReleaseList(force) {
     if (releasesFetched && !force) return releases;
     releasesFetched = true;
+    if (hostInfo && hostInfo.viaHost) {
+      try {
+        const response = await fetch("/api/releases", { cache: "no-store" });
+        if (!response.ok) throw new Error(String(response.status));
+        const data = await response.json();
+        releases = Array.isArray(data) ? data : [];
+        return releases;
+      } catch (e) {}
+    }
     if (logic.validRepo(repo)) {
       try {
         const response = await fetch(
@@ -313,16 +377,20 @@
       const newer = logic.newestRelease(data, logic.parseVer(pageVersion()));
       if (newer) {
         renderVersionStatus(`有新版本 ${newer.tag_name}`, "warn");
-        if (updateStyle === "page" && logic.safeHref(livePage)) {
+        if (runtime() === "exe") {
+          if (openPage) {
+            renderVersionStatus(`已打開 ${newer.tag_name} 的下載頁`, "warn");
+            await openRelease(newer.tag_name);
+          }
+          return;
+        }
+        if (logic.shouldReloadPage(runtime(), browserUpdate, livePage)) {
           window.setTimeout(() => {
             location.replace(`${livePage}?updated=${encodeURIComponent(newer.tag_name)}`);
           }, 400);
           return;
         }
-        if (openPage) {
-          const page = releasePage(newer.tag_name);
-          if (page) window.open(page, "_blank", "noopener");
-        }
+        if (openPage) await openRelease(newer.tag_name);
       } else {
         renderVersionStatus(`已跟上最新 ${pageVersion()}`, "ok");
       }
@@ -335,10 +403,16 @@
   }
 
   const updated = new URLSearchParams(location.search).get("updated");
-  if (updated) renderVersionStatus(`已換到 ${updated}`, "ok");
-  else renderVersionStatus(`本機 ${pageVersion()}`);
 
-  setAutoUpdate(autoUpdateSavedOn(), Boolean(updated));
+  async function boot() {
+    hostInfo = await detectHost();
+    paintRuntimeHint();
+    if (updated) renderVersionStatus(`已換到 ${updated}`, "ok");
+    else renderVersionStatus(`本機 ${pageVersion()}`);
+    setAutoUpdate(autoUpdateSavedOn(), Boolean(updated));
+    await loadHistory();
+    if (autoUpdateCheck && autoUpdateCheck.checked && !updated) await checkLatestVersion(false);
+  }
   if (autoUpdateCheck) {
     autoUpdateCheck.addEventListener("change", () => {
       setAutoUpdate(autoUpdateCheck.checked);
@@ -364,14 +438,12 @@
     });
   }
 
-  loadHistory().then(() => {
-    if (autoUpdateCheck && autoUpdateCheck.checked && !updated) return checkLatestVersion(false);
-    return null;
-  });
+  boot();
 
   window.Starter = {
     config: cfg,
     pageVersion,
+    runtime,
     setCollapsed,
     checkUpdate: () => checkLatestVersion(true),
   };
