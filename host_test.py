@@ -12,6 +12,9 @@ class HostTests(unittest.TestCase):
     def test_config_and_urls(self):
         config = host.read_config(ROOT)
         self.assertEqual(config["version"], "v0.1.0")
+        request = json.loads((ROOT / ".github/release-requests/v0.1.0.json").read_text(encoding="utf-8"))
+        self.assertEqual(request["tag"], config["version"])
+        self.assertTrue(request["title"].startswith(config["version"]))
         self.assertTrue(host.valid_repo(config["repo"]))
         self.assertEqual(
             host.github_release_url(config["repo"], "v1.2.3"),
