@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共用起始點</title>
+  <script src="app.config.js"></script>
+  <script>
+    try {
+      const id = (window.APP_CONFIG && window.APP_CONFIG.id) || "starter";
+      const query = new URLSearchParams(location.search);
+      const saved = localStorage.getItem(id + "_theme");
+      const theme = query.get("theme") || saved;
+      if (theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="header-top">
+        <h1 id="appTitle">共用起始點</h1>
+        <button type="button" id="themeToggle" aria-pressed="false">黑夜模式</button>
+      </div>
+      <p id="appIntro"></p>
+    </header>
+
+    <main class="group" id="app">
+      <h2>你的程式</h2>
+      <p>這一區換成新程式的內容。底下的「確定」會把這格字記在這台電腦。</p>
+      <label class="note-label">先寫一句
+        <textarea id="note" maxlength="200" placeholder="例如：今天先把溫度拉好"></textarea>
+      </label>
+      <p class="saved-note" id="savedNote"></p>
+    </main>
+
+    <section class="credits is-collapsed" id="credits" aria-label="製作名單、感恩專區">
+      <div class="credits-head">
+        <div>
+          <h2>製作名單 / 感恩專區</h2>
+          <p id="creditsIntro">謝謝一起把這些程式做出來的人。</p>
+        </div>
+        <button type="button" class="credits-toggle" aria-expanded="false" aria-controls="creditsBody">展開</button>
+      </div>
+      <div class="credits-body" id="creditsBody"></div>
+    </section>
+
+    <section class="credits is-collapsed" id="historyVersions" aria-label="歷史版本">
+      <div class="credits-head">
+        <div>
+          <h2>歷史版本</h2>
+          <p>點目前這一版會留在這裡，並關掉自動更新。點舊版會打開那一版的發行頁，可以看說明和下載。</p>
+        </div>
+        <button type="button" class="credits-toggle" aria-expanded="false" aria-controls="historyVersionsBody">展開</button>
+      </div>
+      <div class="credits-body" id="historyVersionsBody">
+        <div class="history-menu">
+          <ul id="historyVersionList"></ul>
+        </div>
+        <p class="history-status" id="historyStatus"></p>
+      </div>
+    </section>
+  </div>
+
+  <div class="apply-dock" role="region" aria-label="確定與版本更新">
+    <div class="apply-dock-inner">
+      <div class="apply-dock-left">
+        <div class="version-controls" role="group" aria-label="版本更新">
+          <label>
+            <input type="checkbox" id="autoUpdateCheck" checked />
+            自動更新
+          </label>
+          <button type="button" id="checkUpdateBtn">檢查更新</button>
+        </div>
+        <p class="apply-status" id="versionStatus">本機</p>
+      </div>
+      <button type="button" id="applyBtn">確定</button>
+    </div>
+  </div>
+  <script src="shell-logic.js"></script>
+  <script src="shell.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
